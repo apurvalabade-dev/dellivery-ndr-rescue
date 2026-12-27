@@ -1,6 +1,6 @@
 # Dellivery NDR Rescue
 
-**Live:** [https://YOUR-APP.onrender.com](https://dellivery-ndr-rescue-1-fx1b.onrender.com/) (tabs: *Ops console* and *Customer chat*)
+**Live:** (https://dellivery-ndr-rescue-1-fx1b.onrender.com/) (tabs: *Ops console* and *Customer chat*)
 
 An AI agent that contacts customers about failed cash-on-delivery shipments on a WhatsApp-style web chat, in their language, fixes the problem (new slot, corrected address, prepaid, or return) and writes the confirmed outcome back to the TMS.
 
