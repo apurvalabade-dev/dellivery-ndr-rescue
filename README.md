@@ -5,7 +5,7 @@
 An AI agent that contacts customers about failed cash-on-delivery shipments on a WhatsApp-style web chat, in their language, fixes the problem (new slot, corrected address, prepaid, or return) and writes the confirmed outcome back to the TMS.
 
 ## Test logins
-- **Ops console token:** `YOUR-DEMO-TOKEN` (type it in the token box at the top of the Ops console). It protects sandbox data only and will be rotated after 31 Jan.
+- **Ops console token:** 031b93100d9021329959f9c661af08b6 It protects sandbox data only and will be rotated after 31 Jan.
 - **Customer chat:** no login. In the Ops console click **Ingest open NDRs** (5 is fine) to load sandbox shipments, copy an AWB from the list, paste it into the Customer chat tab and press Start.
 - **Graders' hooks:** `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, exactly as specified (enabled by `EVAL_HOOKS=1`).
 
