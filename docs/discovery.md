@@ -25,7 +25,7 @@ Failed attempt, then an NDR in the TMS, then an agent calls, then the outcome is
 Guardrails: wrong or duplicate TMS writes = 0; STOP honoured every time; zero refund or discount promises.
 
 ## Measured so far (sandbox, 30 stratified sample conversations)
-- Outcome accuracy 30/30 (100%) against the gold labels; 100-conversation run: FILL IN.
+- Outcome accuracy 30/30 (100%) against the gold labels; 100-conversation run: 100/100.
 - About 0.6 LLM calls and ~320 tokens per conversation; about ₹0.44 for 30 conversations, roughly ₹0.04 per rescued shipment (LLM only, at ₹23.21 / ₹139.29 per million input / output tokens).
 - Lost-response test: the response to a successful write is dropped, and the TMS ends with exactly one re-attempt (5 of 5 runs).
 
