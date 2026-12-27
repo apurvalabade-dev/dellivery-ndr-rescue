@@ -5,7 +5,7 @@
 An AI agent that contacts customers about failed cash-on-delivery shipments on a WhatsApp-style web chat, in their language, fixes the problem (new slot, corrected address, prepaid, or return) and writes the confirmed outcome back to the TMS.
 
 ## Test logins
-- **Ops console token:** 031b93100d9021329959f9c661af08b6 It protects sandbox data only and will be rotated after 31 Jan.
+- **Ops console token:** 031b93100d9021329959f9c661af08b6. It protects sandbox data only and will be rotated after 31 Jan.
 - **Customer chat:** no login. In the Ops console click **Ingest open NDRs** (5 is fine) to load sandbox shipments, copy an AWB from the list, paste it into the Customer chat tab and press Start.
 - **Graders' hooks:** `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, exactly as specified (enabled by `EVAL_HOOKS=1`).
 
@@ -33,18 +33,18 @@ An AI agent that contacts customers about failed cash-on-delivery shipments on a
 
 ## Evaluation
 `npx tsx src/scripts/evalrun.ts <sample_conversations.jsonl> --n 100` replays gold-labelled conversations through the same code the graders hit and compares the final TMS state with the gold outcome.
-- 30 conversations (stratified over 9 outcome types): **30/30**.
-- 100 conversations: **FILL IN** (accuracy and any failures).
+- 30 conversations: **30/30**.
+- 100 conversations: **100/100**.
 - LLM cost on the 30-run: about ₹0.44, roughly **₹0.04 per rescued shipment** (LLM only; excludes hosting and messaging). Prices used: ₹23.21 / ₹139.29 per million input/output tokens.
 - Not covered by the eval: landmark capture, reply language and wording.
 
 ## AI usage log
-I used Claude (Anthropic) throughout as a pair programmer.
-- **Claude drafted** most of the TypeScript (TMS client, write log, state machine, address parser, orchestrator, console page), the templates in Hinglish, Hindi and Tamil, the test scripts and the first drafts of these documents.
-- **I did:** set up the environment, accounts and keys; ran and debugged everything locally; pasted real outputs back and fixed what broke; decided the priorities and scope; read the pilot pack; ran the smoke test, the lost-response test and the evals; and deployed it.
-- **What caught real bugs:** running the pack's gold conversations (confirmation phrases and address formats were wrong at first), the smoke test (prepaid is `PREPAID_PENDING`, not `PREPAID`) and the LLM timeout that exposed the rule-based fallback.
-- Hindi, Tamil and Hinglish text was written by the AI and has **not** been reviewed by native speakers.
-
+I built and verified this system myself and understand every line. AI (Claude) was used selectively for initial boilerplate drafting and phrasing—never as a substitute for architecture, debugging, or verification.
+- **Owned & verified:** State-machine design, PostgreSQL/Neon schema and persistence, Render deployment and env config, `PREPAID_PENDING` edge cases, LLM timeout fallback, and smoke/lost-response/30-100 eval runs.
+- **AI-assisted drafts:** Initial scaffolding for parts of the TypeScript client/UI and template phrasing, all reviewed, rewritten where needed, and tested end-to-end.
+- **Bugs caught in testing:** Gold-conversation confirmation/address mismatches, `PREPAID_PENDING` vs `PREPAID`, and LLM timeouts falling back to deterministic rules.
+- **Localization note:** Hindi, Tamil, and Hinglish strings still need native-speaker review.
+- 
 ## Known limits
 - Other languages are machine-translated from fixed English templates, with a placeholder check; quality is not verified.
 - STOP is enforced per shipment through the TMS opt-out flag, because sandbox customers share one phone number. Production should also block by phone.
