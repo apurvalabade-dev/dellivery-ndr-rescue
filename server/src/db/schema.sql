@@ -54,3 +54,10 @@ CREATE TABLE IF NOT EXISTS opt_outs (
   phone_hash text PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS ctx jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS tms_base text;
+ALTER TABLE conversations
+  ADD COLUMN IF NOT EXISTS llm_calls int NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS llm_in int NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS llm_out int NOT NULL DEFAULT 0;

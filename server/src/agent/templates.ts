@@ -1,9 +1,10 @@
 import type { ReplyKey } from "./types.js";
+import { EXTRA } from "./templates_extra.js";
 
 // English is the source of truth and is required for every key.
 // hinglish / hi / ta are hand-written overrides. Any other language is
 // produced by translate.ts from the English text.
-export const T: Record<ReplyKey, Record<string, string>> = {
+export const T: Record<string, Record<string, string>> = {
   opening_unreachable: {
     en: "Hi, this is Dellivery. We tried to deliver your order {awb} but couldn't reach you. When should we try again? (e.g. tomorrow evening)",
     hinglish: "Hi, yeh Dellivery hai. Humne aapka order {awb} deliver karne ki koshish ki par aapse baat nahi ho paayi. Dobara delivery kab karein? (jaise kal shaam)",
@@ -70,6 +71,20 @@ export const T: Record<ReplyKey, Record<string, string>> = {
     hi: "धन्यवाद। हमारी टीम इसे देखकर जल्द ही आपसे संपर्क करेगी।",
     ta: "நன்றி. எங்கள் குழு இதைப் பார்த்து விரைவில் உங்களைத் தொடர்பு கொள்ளும்.",
   },
+    opening_future: { en: "Hi, this is Dellivery. You asked for a later delivery of order {awb}. Which day and time suits you? (We can schedule up to 3 days ahead, not Sunday.)" },
+  opening_cod: { en: "Hi, this is Dellivery. We tried to deliver order {awb} but cash on delivery wasn't ready. You can choose a new delivery day, or reply PREPAID to pay online instead." },
+  opening_refused: { en: "Hi, this is Dellivery. Delivery of order {awb} was refused. If something went wrong, tell us a day (up to 3 days ahead, not Sunday) and we'll try again. If you don't want the order, just tell us." },
+  opening_address: { en: "Hi, this is Dellivery. We couldn't deliver order {awb} because of a problem with the address. Please send the correct full address with the pincode." },
+  confirm_prepaid: { en: "Switch this order to prepaid? Reply YES to confirm." },
+  done_prepaid: { en: "Done, your order is now prepaid. Payment link: {link}" },
+  done_prepaid_nolink: { en: "Done, your order is now marked prepaid." },
+  ask_address: { en: "Please send your full delivery address, including the pincode." },
+  ask_pincode: { en: "Thanks. What is the 6-digit pincode?" },
+  ask_landmark: { en: "Thanks. Is there a nearby landmark that will help the courier find you?" },
+  pincode_unserviceable: { en: "Sorry, we can't deliver to that pincode. Please check it and send the correct pincode." },
+  confirm_address: { en: "Please confirm your new address: {address}. Reply YES to confirm." },
+  done_address: { en: "Thank you, your address has been updated." },
+  reminder_address: { en: "Reminder about order {awb}: please send your correct delivery address with the pincode." },
 };
 
 const fill = (s: string, params: Record<string, string>) =>
@@ -82,3 +97,6 @@ export function render(key: ReplyKey, lang: string, params: Record<string, strin
   return fill(T[key][lang] ?? T[key].en, params);
 }
 export { fill };
+
+
+for (const [k, v] of Object.entries(EXTRA)) (T as any)[k] = { ...((T as any)[k] ?? {}), ...v };

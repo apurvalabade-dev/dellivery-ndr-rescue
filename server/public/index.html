@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDR Rescue</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
+header{background:#075e54;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center}
+header b{margin-right:12px}
+header button{background:#ffffff33;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer}
+header button.on{background:#fff;color:#075e54}
+main{padding:16px}.hide{display:none}
+.metrics{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.m{background:#fff;padding:10px 14px;border-radius:8px;min-width:100px}.m b{display:block;font-size:22px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:8px;padding:12px;overflow:auto;max-height:70vh}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+tr.row{cursor:pointer}tr.row:hover,tr.sel{background:#e7f3f1}
+.msgs{display:flex;flex-direction:column}
+.bub{max-width:80%;padding:6px 10px;border-radius:8px;margin:3px 0;white-space:pre-wrap}
+.customer{background:#dcf8c6;align-self:flex-end}
+.agent{background:#fff;border:1px solid #ddd;align-self:flex-start}
+.human{background:#cfe8ff;align-self:flex-start}
+.tl{font-size:12px;color:#555;border-left:2px solid #ccc;padding-left:8px;margin:3px 0}
+input,select,button{font:inherit;padding:6px}
+.bar{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+#chatbox{max-width:480px;margin:auto}
+</style></head><body>
+<header><b>NDR Rescue</b>
+<button id="t1" class="on">Ops console</button><button id="t2">Customer chat</button></header>
+<main>
+<section id="ops">
+  <div class="bar">
+    <input id="tok" type="password" placeholder="console token (if set)">
+    <input id="newawb" placeholder="AWB to start"><button id="start">Start conversation</button>
+    <input id="ing" type="number" value="5" style="width:60px"><button id="ingb">Ingest open NDRs</button>
+  </div>
+  <div class="metrics" id="metrics"></div>
+  <div class="bar">
+    <select id="fs"><option value="">All statuses</option><option>active</option><option>resolved</option><option>escalated</option><option>closed</option><option>opted_out</option></select>
+    <select id="fr"><option value="">All reasons</option><option>CUSTOMER_NOT_REACHABLE</option><option>ADDRESS_ISSUE</option><option>CUSTOMER_REFUSED</option><option>FUTURE_DELIVERY_REQUESTED</option><option>COD_NOT_READY</option></select>
+  </div>
+  <div class="grid">
+    <div class="card"><table><thead><tr><th>AWB</th><th>Brand</th><th>Reason</th><th>Status</th><th>Lang</th><th>Note</th></tr></thead><tbody id="list"></tbody></table></div>
+    <div class="card" id="detail"><i>Select a conversation</i></div>
+  </div>
+</section>
+<section id="chat" class="hide"><div id="chatbox">
+  <div class="bar"><input id="cawb" placeholder="AWB"><button id="cstart">Start</button></div>
+  <div class="card"><div class="msgs" id="cmsgs"></div></div>
+  <div class="bar"><input id="ctext" style="flex:1" placeholder="Type a message"><button id="csend">Send</button></div>
+</div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+let sel=null,chatId=null;
+async function api(path,opts={}){
+  const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-token":$("#tok").value}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||r.status);return j;
+}
+const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
+function tab(n){$("#ops").classList.toggle("hide",n!==1);$("#chat").classList.toggle("hide",n!==2);
+  $("#t1").classList.toggle("on",n===1);$("#t2").classList.toggle("on",n===2);}
+$("#t1").onclick=()=>tab(1);$("#t2").onclick=()=>tab(2);
+
+async function refresh(){
+  try{
+    const m=await api("/ops/metrics");const box=$("#metrics");box.replaceChildren();
+    const secs=m.median_resolve_secs==null?"-":Math.round(m.median_resolve_secs)+"s";
+    for(const [k,v] of [["Contacted",m.contacted],["Resolved",m.resolved],["Rescued",m.rescued_pct+"%"],
+      ["Median time to resolve",secs],["Escalated",m.escalated],["Opted out",m.opted_out],
+      ["LLM calls",m.llm_calls],["₹ per rescued",m.inr_per_rescued==null?"set prices":"₹"+m.inr_per_rescued]]){
+      const d=el("div","m");d.append(el("b","",v),el("span","",k));box.append(d);}
+    const q=new URLSearchParams({status:$("#fs").value,reason:$("#fr").value});
+    const rows=await api("/ops/conversations?"+q);const tb=$("#list");tb.replaceChildren();
+    for(const c of rows){
+      const tr=el("tr","row"+(c.id===sel?" sel":""));
+      for(const v of [c.awb,c.brand,c.reason,c.status+(c.human_takeover?" (human)":""),c.language,c.note])tr.append(el("td","",v||""));
+      tr.onclick=()=>{sel=c.id;refresh();};tb.append(tr);}
+    if(sel)await detail();
+  }catch(e){$("#detail").textContent="Error: "+e.message;}
+}
+async function detail(){
+  const d=await api("/ops/conversations/"+sel);const box=$("#detail");box.replaceChildren();
+  const c=d.conversation;
+  box.append(el("b","",c.awb+" · "+c.reason+" · "+c.status));
+  const bar=el("div","bar");
+  const b1=el("button","",c.human_takeover?"Release to agent":"Take over");
+  b1.onclick=async()=>{await post("/ops/conversations/"+sel+(c.human_takeover?"/release":"/takeover"));refresh();};
+  bar.append(b1);box.append(bar);
+  const ms=el("div","msgs");for(const m of d.messages)ms.append(el("div","bub "+m.role,m.text));box.append(ms);
+  if(c.human_takeover){
+    const r=el("div","bar");const i=el("input");i.style.flex="1";i.placeholder="Reply as human";
+    const s=el("button","","Send");s.onclick=async()=>{if(!i.value)return;await post("/ops/conversations/"+sel+"/send",{text:i.value});refresh();};
+    r.append(i,s);box.append(r);}
+  box.append(el("h4","","Timeline"));
+  for(const e of d.events){const t=el("div","tl",new Date(e.at).toLocaleTimeString()+"  "+e.type+" "+(Object.keys(e.data||{}).length?JSON.stringify(e.data):""));box.append(t);}
+}
+$("#fs").onchange=refresh;$("#fr").onchange=refresh;
+$("#start").onclick=async()=>{try{const r=await post("/ops/start",{awb:$("#newawb").value});sel=r.id;refresh();}catch(e){alert(e.message);}};
+$("#ingb").onclick=async()=>{try{await post("/ops/ingest",{limit:Number($("#ing").value)});}catch(e){alert(e.message);}};
+setInterval(()=>{if(!$("#ops").classList.contains("hide"))refresh();},4000);refresh();
+
+async function loadChat(){
+  if(!chatId)return;const rows=await api("/chat/"+chatId+"/messages");const b=$("#cmsgs");b.replaceChildren();
+  for(const m of rows)b.append(el("div","bub "+m.role,m.text));
+}
+$("#cstart").onclick=async()=>{try{chatId=(await post("/chat/start",{awb:$("#cawb").value})).id;loadChat();}catch(e){alert(e.message);}};
+$("#csend").onclick=async()=>{const t=$("#ctext").value;if(!t||!chatId)return;$("#ctext").value="";
+  try{await post("/chat/"+chatId+"/messages",{text:t});}catch(e){alert(e.message);}loadChat();};
+$("#ctext").addEventListener("keydown",e=>{if(e.key==="Enter")$("#csend").click();});
+setInterval(()=>{if(!$("#chat").classList.contains("hide"))loadChat();},3000);
+</script></body></html>

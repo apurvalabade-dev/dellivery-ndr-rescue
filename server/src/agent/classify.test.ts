@@ -19,3 +19,21 @@ test("deterministic yes", () => {
   for (const w of ["YES", "haan", "हाँ", "ஆம்", "ok."]) assert.ok(isYes(w), w);
   assert.ok(!isYes("yes but not tomorrow"));
 });
+test("Hindi label on Latin-script text becomes Hinglish", async () => {
+  const r = await classify("parso subah aa jana", async () => '{"language":"hi","intent":"give_slot","slot_date":"2026-12-28","slot_window":"morning"}', "2026-12-26");
+  assert.equal(r.language, "hinglish");
+});
+
+const down = async () => { throw new Error("down"); };
+
+test("LLM down: plain rules still read the day, window and Tamil script", async () => {
+  const r = await classify("நாளை மாலை வாருங்கள்", down, "2026-12-28");
+  assert.deepEqual([r.language, r.intent, r.slot_date, r.slot_window], ["ta", "give_slot", "2026-12-29", "evening"]);
+});
+test("LLM down: Latin text keeps the conversation language", async () => {
+  const r = await classify("parso subah aa jana", down, "2026-12-28");
+  assert.deepEqual([r.language, r.intent, r.slot_date, r.slot_window], ["unknown", "give_slot", "2026-12-30", "morning"]);
+});
+test("LLM down: day after tomorrow in Tamil beats tomorrow", async () => {
+  assert.equal((await classify("நாளை மறுநாள் காலை", down, "2026-12-28")).slot_date, "2026-12-30");
+});

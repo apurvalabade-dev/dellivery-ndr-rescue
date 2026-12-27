@@ -6,9 +6,10 @@ const cache = new Map<string, string>(); // key:lang -> translated template
 const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
 
 const SYSTEM =
-  "You translate short customer-service messages. Translate the message into the language " +
-  "with the given ISO 639-1 code. Keep every {placeholder} exactly as written. Do not add, " +
-  "remove or change any information, offer or promise. Output only the translation.";
+  "You translate short customer-service messages. Translate the message into the requested language: " +
+  "an ISO 639-1 code, or 'hinglish' meaning Hindi written in Latin letters. Keep every {placeholder} " +
+  "and any all-caps command word (YES, PREPAID) exactly as written. Do not add, remove or change any " +
+  "information, offer or promise. Output only the translation.";
 
 export interface Rendered { text: string; translated: boolean; ok: boolean }
 
